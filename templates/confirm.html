@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}Confirm Reviews — RivalReview{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-6 py-8">
+
+    <!-- BACK BUTTON -->
+    <a href="/dashboard"
+       class="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700 mb-6">
+        ← Back to Dashboard
+    </a>
+
+    <!-- LOADING STATE — shown while project data is fetching -->
+    <div id="loading-state" class="flex flex-col gap-4">
+        <div class="h-8 w-48 bg-gray-200 rounded-lg animate-pulse"></div>
+        <div class="h-4 w-96 bg-gray-100 rounded animate-pulse"></div>
+        <div class="h-24 bg-gray-100 rounded-xl animate-pulse mt-4"></div>
+        <div class="h-48 bg-gray-100 rounded-xl animate-pulse"></div>
+        <div class="h-12 bg-gray-100 rounded-xl animate-pulse"></div>
+    </div>
+
+    <!-- MAIN CONTENT — hidden until project data loads -->
+    <div id="main-content" class="hidden">
+
+        <!-- HEADER -->
+        <div class="mb-8">
+            <h1 class="text-2xl font-bold text-gray-900 mb-2">
+                Scraping Complete
+            </h1>
+            <p class="text-gray-500 text-sm">
+                Review and adjust the number of reviews to analyse per app.
+                Choose a sampling strategy and reduce the volume to control analysis time and API cost.
+            </p>
+        </div>
+
+        <!-- PROJECT INFO -->
+        <div id="project-info" class="bg-indigo-50 border border-indigo-100 rounded-xl px-5 py-4 mb-6">
+        </div>
+
+        <!-- SAMPLING STRATEGY INFO BOX -->
+        <div class="bg-gray-50 border border-gray-200 rounded-xl px-5 py-4 mb-6">
+            <p class="text-sm font-medium text-gray-700 mb-2">📖 Sampling Strategy Guide</p>
+            <div class="flex flex-col gap-2 text-xs text-gray-500">
+                <p>
+                    <strong class="text-gray-700">Balanced by Month</strong> —
+                    Takes an equal number of reviews from each month.
+                    Best for trend analysis — ensures every month is represented evenly in the results.
+                </p>
+                <p>
+                    <strong class="text-gray-700">Newest First</strong> —
+                    Takes the most recent reviews up to the selected count.
+                    Best if you want to focus on the current state of the app.
+                </p>
+            </div>
+        </div>
+
+        <!-- APP VOLUME ROWS -->
+        <div id="app-rows" class="flex flex-col gap-4 mb-8"></div>
+
+        <!-- START ANALYSIS CTA -->
+        <button
+            onclick="startAnalysis()"
+            id="start-analysis-btn"
+            class="w-full bg-indigo-600 text-white py-3 rounded-xl text-base font-semibold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2">
+            Start Analysis
+        </button>
+
+        <p class="text-center text-xs text-gray-400 mt-3">
+            Analysis will begin immediately after confirmation.
+        </p>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const projectId = window.location.pathname.split("/").pop();
+    let projectData = null;
+
+    async function loadProject() {
+        try {
+            const response = await fetch(`/api/projects/${projectId}`);
+            const project = await response.json();
+            projectData = project;
+
+            // hide skeleton, show content
+            document.getElementById("loading-state").classList.add("hidden");
+            document.getElementById("main-content").classList.remove("hidden");
+
+            // render project info
+            document.getElementById("project-info").innerHTML = `
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-indigo-900">${project.name}</p>
+                        <p class="text-xs text-indigo-600 mt-0.5">
+                            ${project.store === "playstore" ? "🤖 Google Play Store" : "🍎 Apple App Store"} ·
+                            ${formatPeriod(project.period_start, project.period_end)}
+                        </p>
+                    </div>
+                    <span class="text-2xl">${project.store === "playstore" ? "🤖" : "🍎"}</span>
+                </div>
+            `;
+
+            // render app volume rows
+            const container = document.getElementById("app-rows");
+            container.innerHTML = "";
+
+            project.apps.forEach(app => {
+                const row = document.createElement("div");
+                row.className = "bg-white border border-gray-200 rounded-xl p-4";
+                row.innerHTML = `
+                    <div class="flex items-start gap-4">
+                        <img
+                            src="${app.thumbnail_url || 'https://via.placeholder.com/48'}"
+                            alt="${app.name}"
+                            class="w-12 h-12 rounded-xl object-cover mt-1">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-gray-900 mb-1">${app.name}</p>
+                            <p class="text-xs text-gray-400 mb-3">
+                                Available: <strong>${app.review_count.toLocaleString()}</strong> reviews scraped
+                            </p>
+                            <div class="flex flex-wrap gap-4">
+                                <div class="flex-1 min-w-40">
+                                    <label class="block text-xs text-gray-500 mb-1">Sampling Strategy</label>
+                                    <select
+                                        id="strategy-${app.id}"
+                                        class="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                        <option value="balanced">Balanced by Month (recommended)</option>
+                                        <option value="newest">Newest First</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-500 mb-1">Reviews to Analyse</label>
+                                    <input
+                                        type="number"
+                                        id="volume-${app.id}"
+                                        value="${app.review_count}"
+                                        min="1"
+                                        max="${app.review_count}"
+                                        class="w-32 border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-right focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <p class="text-xs text-gray-400 mt-1 text-right">
+                                        of ${app.review_count.toLocaleString()} available
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+
+        } catch (e) {
+            document.getElementById("loading-state").innerHTML = `
+                <div class="text-center py-12">
+                    <p class="text-red-500 text-sm mb-2">Failed to load project data.</p>
+                    <a href="/dashboard" class="text-indigo-600 text-sm">← Back to Dashboard</a>
+                </div>
+            `;
+            console.error("Failed to load project:", e);
+        }
+    }
+
+    function formatPeriod(start, end) {
+        const startDate = new Date(start);
+        const endDate = new Date(end);
+        const diffMs = endDate - startDate;
+        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        const diffMonths = Math.floor(diffDays / 30);
+        const remainingDays = diffDays % 30;
+        return diffMonths > 0
+            ? `${diffMonths} Month${diffMonths > 1 ? "s" : ""}${remainingDays > 0 ? ` ${remainingDays} Days` : ""}`
+            : `${diffDays} Days`;
+    }
+
+    async function startAnalysis() {
+        if (!projectData) return;
+
+        const volumes = projectData.apps.map(app => {
+            const input = document.getElementById(`volume-${app.id}`);
+            const value = parseInt(input.value);
+            const strategy = document.getElementById(`strategy-${app.id}`).value;
+
+            if (isNaN(value) || value < 1) {
+                alert(`Please enter a valid number for ${app.name}`);
+                return null;
+            }
+            if (value > app.review_count) {
+                alert(`Volume for ${app.name} cannot exceed ${app.review_count.toLocaleString()}`);
+                return null;
+            }
+
+            return { app_id: app.id, selected_count: value, strategy: strategy };
+        });
+
+        if (volumes.includes(null)) return;
+
+        // show spinner on button
+        const btn = document.getElementById("start-analysis-btn");
+        btn.disabled = true;
+        btn.innerHTML = `
+            <svg class="animate-spin w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+            Starting Analysis...
+        `;
+
+        try {
+            const response = await fetch(`/api/projects/${projectId}/confirm-volume`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ volumes: volumes })
+            });
+
+            if (response.ok) {
+                // show success state before redirect
+                btn.innerHTML = `✅ Analysis Started — Redirecting...`;
+                btn.classList.remove("bg-indigo-600", "hover:bg-indigo-700");
+                btn.classList.add("bg-green-600");
+                setTimeout(() => {
+                    window.location.href = "/dashboard?tab=projects";
+                }, 800);
+            } else {
+                const data = await response.json();
+                alert(data.detail || "Failed to start analysis.");
+                btn.disabled = false;
+                btn.innerHTML = "Start Analysis";
+            }
+        } catch (e) {
+            alert("Something went wrong. Please try again.");
+            btn.disabled = false;
+            btn.innerHTML = "Start Analysis";
+        }
+    }
+
+    loadProject();
+</script>
+{% endblock %}

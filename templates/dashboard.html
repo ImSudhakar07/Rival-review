@@ -1,0 +1,921 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — RivalReview{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-6 py-8">
+
+    <!-- PAGE HEADER -->
+    <div class="mb-8">
+        <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
+        <p class="text-gray-500 text-sm mt-1">
+            Start a new research or revisit your past projects
+        </p>
+    </div>
+
+    <!-- TABS -->
+    <div class="border-b border-gray-200 mb-8">
+        <div class="flex gap-6">
+            <button
+                id="tab-new"
+                onclick="switchTab('new')"
+                class="pb-3 text-sm font-medium border-b-2 border-indigo-600 text-indigo-600">
+                New Research
+            </button>
+            <button
+                id="tab-projects"
+                onclick="switchTab('projects')"
+                class="pb-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+                Your Projects
+                <span id="projects-count" class="ml-1 text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full"></span>
+            </button>
+        </div>
+    </div>
+
+    <!-- NEW RESEARCH PANEL -->
+    <div id="panel-new">
+
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+                Project Name
+                <span class="text-gray-400 font-normal">(optional — auto-generated if left empty)</span>
+            </label>
+            <input
+                type="text"
+                id="project-name"
+                placeholder="e.g. Spotify Competitor Analysis"
+                class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700 mb-2">App Store</label>
+            <div class="flex gap-3">
+                <button id="store-playstore" onclick="selectStore('playstore')"
+                    class="flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-sm font-medium">
+                    🤖 Google Play Store
+                </button>
+                <button id="store-appstore" onclick="selectStore('appstore')"
+                    class="flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 border-gray-200 text-gray-600 text-sm font-medium hover:border-gray-300">
+                    🍎 Apple App Store
+                </button>
+            </div>
+        </div>
+
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Time Period</label>
+            <div class="flex flex-wrap gap-2 mb-3">
+                <button onclick="selectPeriod('3m')" id="period-3m"
+                    class="px-4 py-2 rounded-lg text-sm border-2 border-gray-200 text-gray-600 hover:border-gray-300">
+                    3 Months
+                </button>
+                <button onclick="selectPeriod('6m')" id="period-6m"
+                    class="px-4 py-2 rounded-lg text-sm border-2 border-gray-200 text-gray-600 hover:border-gray-300">
+                    6 Months
+                </button>
+                <button onclick="selectPeriod('1y')" id="period-1y"
+                    class="px-4 py-2 rounded-lg text-sm border-2 border-indigo-600 bg-indigo-50 text-indigo-700">
+                    1 Year
+                </button>
+                <button onclick="selectPeriod('2y')" id="period-2y"
+                    class="px-4 py-2 rounded-lg text-sm border-2 border-gray-200 text-gray-600 hover:border-gray-300">
+                    2 Years
+                </button>
+                <button onclick="selectPeriod('custom')" id="period-custom"
+                    class="px-4 py-2 rounded-lg text-sm border-2 border-gray-200 text-gray-600 hover:border-gray-300">
+                    Custom Range
+                </button>
+            </div>
+            <div id="custom-date-range" class="hidden flex gap-4 mt-2">
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">Start Date</label>
+                    <input type="date" id="period-start"
+                        class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">End Date</label>
+                    <input type="date" id="period-end"
+                        class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+                App URLs
+                <span class="text-gray-400 font-normal">(up to 5 apps)</span>
+            </label>
+            <div id="app-cards" class="flex flex-col gap-3 mb-3"></div>
+            <div id="url-input-wrapper">
+                <div class="flex gap-2">
+                    <input
+                        type="text"
+                        id="url-input"
+                        placeholder="Paste Play Store or App Store URL here"
+                        class="flex-1 border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <button onclick="fetchAppMeta()"
+                        class="px-4 py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">
+                        Add App
+                    </button>
+                </div>
+                <p id="url-loading" class="hidden text-xs text-indigo-600 mt-1">Fetching app details...</p>
+                <p id="url-error" class="hidden text-xs text-red-500 mt-1"></p>
+            </div>
+        </div>
+
+        <div id="start-research-wrapper" class="hidden">
+            <button onclick="startResearch()" id="start-research-btn"
+                class="w-full bg-indigo-600 text-white py-3 rounded-xl text-base font-semibold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2">
+                Start Research for 1 Year
+            </button>
+        </div>
+
+    </div>
+
+    <!-- YOUR PROJECTS PANEL -->
+    <div id="panel-projects" class="hidden">
+
+        <!-- TOP BAR -->
+        <div class="flex flex-wrap gap-3 items-center justify-between mb-6">
+            <p class="text-sm text-gray-500">
+                <span id="total-projects-count">0</span> projects
+            </p>
+            <div class="flex flex-wrap gap-3">
+                <input type="text" id="search-input" placeholder="Search projects..."
+                    oninput="filterProjects()"
+                    class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <select id="filter-store" onchange="filterProjects()"
+                    class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">All Stores</option>
+                    <option value="playstore">Play Store</option>
+                    <option value="appstore">App Store</option>
+                </select>
+                <select id="filter-year" onchange="filterProjects()"
+                    class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">All Years</option>
+                    <option value="2026">2026</option>
+                    <option value="2025">2025</option>
+                    <option value="2024">2024</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- PROJECT CARDS -->
+        <div id="projects-grid" class="flex flex-col gap-4"></div>
+
+        <!-- LOADING SKELETON — shown while projects fetch -->
+        <div id="projects-loading" class="flex flex-col gap-4">
+            <div class="h-32 bg-white border border-gray-200 rounded-xl animate-pulse"></div>
+            <div class="h-32 bg-white border border-gray-200 rounded-xl animate-pulse"></div>
+            <div class="h-32 bg-white border border-gray-200 rounded-xl animate-pulse"></div>
+        </div>
+
+        <!-- EMPTY STATE — no projects at all -->
+        <div id="projects-empty-first" class="hidden text-center py-20">
+            <div class="text-5xl mb-4">🔍</div>
+            <h3 class="text-lg font-semibold text-gray-900 mb-2">No projects yet</h3>
+            <p class="text-gray-500 text-sm mb-6">
+                Start your first research to analyse competitor app reviews with AI.
+            </p>
+            <button onclick="switchTab('new')"
+                class="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700">
+                + Start New Research
+            </button>
+        </div>
+
+        <!-- EMPTY STATE — no results for current filters -->
+        <div id="projects-empty-filtered" class="hidden text-center py-16">
+            <div class="text-4xl mb-4">🔎</div>
+            <h3 class="text-base font-semibold text-gray-900 mb-2">No projects match your filters</h3>
+            <p class="text-gray-500 text-sm mb-4">Try adjusting your search or filter options.</p>
+            <button onclick="clearFilters()"
+                class="text-indigo-600 text-sm hover:text-indigo-800 font-medium">
+                Clear Filters
+            </button>
+        </div>
+
+        <!-- PAGINATION -->
+        <div id="pagination" class="hidden flex items-center justify-center gap-3 mt-8">
+            <button onclick="changePage(currentPage - 1)" id="prev-btn"
+                class="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-40">
+                ← Previous
+            </button>
+            <span id="page-info" class="text-sm text-gray-500"></span>
+            <button onclick="changePage(currentPage + 1)" id="next-btn"
+                class="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-40">
+                Next →
+            </button>
+        </div>
+
+    </div>
+
+    <!-- DELETE MODAL -->
+    <div id="delete-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 w-full max-w-md shadow-xl">
+            <h2 class="text-lg font-semibold mb-2">Delete Project</h2>
+            <p class="text-gray-500 text-sm mb-6">
+                This will permanently delete all research data and cannot be undone.
+            </p>
+            <div class="bg-red-50 rounded-lg p-4 mb-4 text-center">
+                <p class="text-red-600 text-sm font-medium">
+                    Deleting in <span id="delete-countdown">10</span> seconds...
+                </p>
+            </div>
+            <div class="flex gap-3 justify-end">
+                <button onclick="cancelDelete()"
+                    class="px-4 py-2 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                    Cancel Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CANCEL MODAL -->
+    <div id="cancel-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 w-full max-w-md shadow-xl">
+            <h2 class="text-lg font-semibold mb-2">Cancel Research</h2>
+            <p class="text-gray-500 text-sm mb-6">
+                Cancelling will permanently delete all data for this research.
+                You will need to start from scratch. Are you sure?
+            </p>
+            <div class="flex gap-3 justify-end">
+                <button onclick="closeCancelModal()"
+                    class="px-4 py-2 text-sm text-gray-600 hover:text-gray-900">
+                    Go Back
+                </button>
+                <button onclick="confirmCancel()"
+                    class="px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700">
+                    Confirm Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+
+let selectedStore = "playstore";
+let selectedPeriod = "1y";
+let addedApps = [];
+let currentPage = 1;
+let totalPages = 1;
+let deleteProjectId = null;
+let deleteCountdownInterval = null;
+let cancelProjectId = null;
+let pollingIntervals = {};
+let totalProjectsEver = 0;
+// totalProjectsEver → tracks if user has any projects at all (ignoring filters)
+
+// ─────────────────────────────────────────────
+// TAB SWITCHING
+// ─────────────────────────────────────────────
+
+function switchTab(tab) {
+    document.getElementById("panel-new").classList.toggle("hidden", tab !== "new");
+    document.getElementById("panel-projects").classList.toggle("hidden", tab !== "projects");
+
+    const tabs = ["new", "projects"];
+    tabs.forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+            btn.classList.add("border-indigo-600", "text-indigo-600");
+            btn.classList.remove("border-transparent", "text-gray-500");
+        } else {
+            btn.classList.remove("border-indigo-600", "text-indigo-600");
+            btn.classList.add("border-transparent", "text-gray-500");
+        }
+    });
+
+    if (tab === "projects") loadProjects();
+}
+
+// ─────────────────────────────────────────────
+// STORE SELECTOR
+// ─────────────────────────────────────────────
+
+function selectStore(store) {
+    selectedStore = store;
+
+    if (addedApps.length > 0) {
+        if (!confirm("Changing the store will remove all added apps. Continue?")) return;
+        addedApps = [];
+        document.getElementById("app-cards").innerHTML = "";
+        updateStartButton();
+    }
+
+    const stores = ["playstore", "appstore"];
+    stores.forEach(s => {
+        const btn = document.getElementById(`store-${s}`);
+        if (s === store) {
+            btn.classList.add("border-indigo-600", "bg-indigo-50", "text-indigo-700");
+            btn.classList.remove("border-gray-200", "text-gray-600");
+        } else {
+            btn.classList.remove("border-indigo-600", "bg-indigo-50", "text-indigo-700");
+            btn.classList.add("border-gray-200", "text-gray-600");
+        }
+    });
+}
+
+// ─────────────────────────────────────────────
+// PERIOD SELECTOR
+// ─────────────────────────────────────────────
+
+function selectPeriod(period) {
+    selectedPeriod = period;
+    document.getElementById("custom-date-range").classList.toggle("hidden", period !== "custom");
+
+    const periods = ["3m", "6m", "1y", "2y", "custom"];
+    periods.forEach(p => {
+        const btn = document.getElementById(`period-${p}`);
+        if (p === period) {
+            btn.classList.add("border-indigo-600", "bg-indigo-50", "text-indigo-700");
+            btn.classList.remove("border-gray-200", "text-gray-600");
+        } else {
+            btn.classList.remove("border-indigo-600", "bg-indigo-50", "text-indigo-700");
+            btn.classList.add("border-gray-200", "text-gray-600");
+        }
+    });
+
+    updateStartButton();
+}
+
+// ─────────────────────────────────────────────
+// APP URL FETCHING
+// ─────────────────────────────────────────────
+
+async function fetchAppMeta() {
+    const url = document.getElementById("url-input").value.trim();
+
+    if (!url) { showUrlError("Please paste a URL first."); return; }
+    if (addedApps.length >= 5) { showUrlError("Maximum 5 apps allowed."); return; }
+    if (addedApps.find(a => a.store_url === url)) { showUrlError("This app has already been added."); return; }
+
+    showUrlLoading(true);
+    hideUrlError();
+
+    try {
+        const response = await fetch("/api/scrape/app-meta", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: url })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            showUrlError(data.detail || "Failed to fetch app details.");
+            return;
+        }
+
+        if (data.store !== selectedStore) {
+            showUrlError(`This URL is from ${data.store === "playstore" ? "Google Play Store" : "Apple App Store"}. Please select the correct store first.`);
+            return;
+        }
+
+        addedApps.push(data);
+        renderAppCard(data);
+        document.getElementById("url-input").value = "";
+
+        if (addedApps.length >= 5) {
+            document.getElementById("url-input-wrapper").classList.add("hidden");
+        }
+
+        updateStartButton();
+
+    } catch (e) {
+        showUrlError("Something went wrong. Please try again.");
+    } finally {
+        showUrlLoading(false);
+    }
+}
+
+function renderAppCard(app) {
+    const container = document.getElementById("app-cards");
+    const card = document.createElement("div");
+    card.id = `app-card-${app.app_id}`;
+    card.className = "flex items-center gap-3 bg-white border border-gray-200 rounded-xl px-4 py-3";
+    card.innerHTML = `
+        <img src="${app.thumbnail_url || 'https://via.placeholder.com/48'}" alt="${app.name}"
+            class="w-12 h-12 rounded-xl object-cover">
+        <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-gray-900 truncate">${app.name}</p>
+            <p class="text-xs text-gray-400 truncate">${app.store_url}</p>
+        </div>
+        <span class="text-lg">${app.store === "playstore" ? "🤖" : "🍎"}</span>
+        <button onclick="removeApp('${app.app_id}')" class="text-gray-400 hover:text-red-500 text-lg leading-none">×</button>
+    `;
+    container.appendChild(card);
+}
+
+function removeApp(appId) {
+    addedApps = addedApps.filter(a => a.app_id !== appId);
+    document.getElementById(`app-card-${appId}`).remove();
+    if (addedApps.length < 5) {
+        document.getElementById("url-input-wrapper").classList.remove("hidden");
+    }
+    updateStartButton();
+}
+
+// ─────────────────────────────────────────────
+// START RESEARCH
+// ─────────────────────────────────────────────
+
+function updateStartButton() {
+    const wrapper = document.getElementById("start-research-wrapper");
+    const btn = document.getElementById("start-research-btn");
+
+    if (addedApps.length === 0) {
+        wrapper.classList.add("hidden");
+        return;
+    }
+
+    wrapper.classList.remove("hidden");
+    const periodLabels = {
+        "3m": "3 Months", "6m": "6 Months",
+        "1y": "1 Year", "2y": "2 Years", "custom": "Custom Range"
+    };
+    btn.innerHTML = `Start Research for ${periodLabels[selectedPeriod]}`;
+}
+
+async function startResearch() {
+    if (selectedPeriod === "custom") {
+        const start = document.getElementById("period-start").value;
+        const end = document.getElementById("period-end").value;
+        if (!start || !end) {
+            alert("Please select a start and end date for your custom range.");
+            return;
+        }
+    }
+
+    let projectName = document.getElementById("project-name").value.trim();
+    if (!projectName) {
+        if (addedApps.length === 1) {
+            projectName = `${addedApps[0].name} · ${selectedStore === "playstore" ? "Play Store" : "App Store"}`;
+        } else {
+            projectName = `${addedApps[0].name} + ${addedApps.length - 1} more · ${selectedStore === "playstore" ? "Play Store" : "App Store"}`;
+        }
+    }
+
+    const btn = document.getElementById("start-research-btn");
+    btn.disabled = true;
+    btn.innerHTML = `
+        <svg class="animate-spin w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+        </svg>
+        Creating Project...
+    `;
+
+    const payload = {
+        name: projectName,
+        store: selectedStore,
+        period_type: selectedPeriod,
+        period_start: getPeriodStart(),
+        period_end: new Date().toISOString(),
+        apps: addedApps.map(a => ({
+            app_id: a.app_id,
+            name: a.name,
+            thumbnail_url: a.thumbnail_url,
+            store_url: a.store_url
+        }))
+    };
+
+    try {
+        const response = await fetch("/api/projects", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            switchTab("projects");
+        } else {
+            alert(data.detail || "Failed to create project.");
+            btn.disabled = false;
+            updateStartButton();
+        }
+    } catch (e) {
+        alert("Something went wrong. Please try again.");
+        btn.disabled = false;
+        updateStartButton();
+    }
+}
+
+function getPeriodStart() {
+    if (selectedPeriod === "custom") {
+        return new Date(document.getElementById("period-start").value).toISOString();
+    }
+    const now = new Date();
+    if (selectedPeriod === "3m") now.setMonth(now.getMonth() - 3);
+    if (selectedPeriod === "6m") now.setMonth(now.getMonth() - 6);
+    if (selectedPeriod === "1y") now.setFullYear(now.getFullYear() - 1);
+    if (selectedPeriod === "2y") now.setFullYear(now.getFullYear() - 2);
+    return now.toISOString();
+}
+
+function showUrlLoading(show) {
+    document.getElementById("url-loading").classList.toggle("hidden", !show);
+}
+
+function showUrlError(message) {
+    const el = document.getElementById("url-error");
+    el.textContent = message;
+    el.classList.remove("hidden");
+}
+
+function hideUrlError() {
+    document.getElementById("url-error").classList.add("hidden");
+}
+
+// ─────────────────────────────────────────────
+// LOAD PROJECTS
+// ─────────────────────────────────────────────
+
+async function loadProjects() {
+    const search = document.getElementById("search-input")?.value || "";
+    const store = document.getElementById("filter-store")?.value || "";
+    const year = document.getElementById("filter-year")?.value || "";
+
+    // show skeleton, hide content
+    document.getElementById("projects-loading").classList.remove("hidden");
+    document.getElementById("projects-grid").classList.add("hidden");
+    document.getElementById("projects-empty-first").classList.add("hidden");
+    document.getElementById("projects-empty-filtered").classList.add("hidden");
+
+    let url = `/api/projects?page=${currentPage}&limit=10`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    if (store) url += `&store=${store}`;
+    if (year) url += `&year=${year}`;
+
+    try {
+        const response = await fetch(url);
+        const data = await response.json();
+
+        // hide skeleton
+        document.getElementById("projects-loading").classList.add("hidden");
+        document.getElementById("projects-grid").classList.remove("hidden");
+
+        // track total ever (without filters)
+        if (!search && !store && !year) {
+            totalProjectsEver = data.total;
+        }
+
+        document.getElementById("total-projects-count").textContent = data.total;
+        document.getElementById("projects-count").textContent = data.total || "";
+
+        totalPages = Math.ceil(data.total / 10);
+
+        renderProjects(data.projects, search || store || year);
+        updatePagination(data.total);
+
+    } catch (e) {
+        document.getElementById("projects-loading").classList.add("hidden");
+        document.getElementById("projects-grid").classList.remove("hidden");
+        console.error("Failed to load projects:", e);
+    }
+}
+
+function filterProjects() {
+    currentPage = 1;
+    loadProjects();
+}
+
+function clearFilters() {
+    document.getElementById("search-input").value = "";
+    document.getElementById("filter-store").value = "";
+    document.getElementById("filter-year").value = "";
+    filterProjects();
+}
+
+function changePage(page) {
+    if (page < 1 || page > totalPages) return;
+    currentPage = page;
+    loadProjects();
+}
+
+function updatePagination(total) {
+    const pagination = document.getElementById("pagination");
+    if (total <= 10) {
+        pagination.classList.add("hidden");
+        return;
+    }
+    pagination.classList.remove("hidden");
+    document.getElementById("page-info").textContent = `Page ${currentPage} of ${totalPages}`;
+    document.getElementById("prev-btn").disabled = currentPage === 1;
+    document.getElementById("next-btn").disabled = currentPage === totalPages;
+}
+
+// ─────────────────────────────────────────────
+// RENDER PROJECT CARDS
+// ─────────────────────────────────────────────
+
+function renderProjects(projects, hasFilters) {
+    const grid = document.getElementById("projects-grid");
+    grid.innerHTML = "";
+
+    if (projects.length === 0) {
+        if (hasFilters) {
+            // has filters active but no results
+            document.getElementById("projects-empty-filtered").classList.remove("hidden");
+        } else {
+            // no projects at all
+            document.getElementById("projects-empty-first").classList.remove("hidden");
+        }
+        return;
+    }
+
+    projects.forEach(project => {
+        const card = createProjectCard(project);
+        grid.appendChild(card);
+
+        if (["scraping", "analysing", "awaiting_confirmation"].includes(project.status)) {
+            startPolling(project.id);
+        }
+    });
+}
+
+function createProjectCard(project) {
+    const card = document.createElement("div");
+    card.id = `card-${project.id}`;
+    card.className = "bg-white border border-gray-200 rounded-xl p-5 shadow-sm";
+
+    const periodStart = new Date(project.period_start);
+    const periodEnd = new Date(project.period_end);
+    const diffMs = periodEnd - periodStart;
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const diffMonths = Math.floor(diffDays / 30);
+    const remainingDays = diffDays % 30;
+    const periodLabel = diffMonths > 0
+        ? `${diffMonths} Month${diffMonths > 1 ? "s" : ""}${remainingDays > 0 ? ` ${remainingDays} Days` : ""}`
+        : `${diffDays} Days`;
+
+    const createdAt = new Date(project.created_at).toLocaleDateString("en-US", {
+        year: "numeric", month: "short", day: "numeric"
+    });
+
+    const statusBadge = getStatusBadge(project.status);
+    const thumbnails = project.apps.map(app => `
+        <img src="${app.thumbnail_url || 'https://via.placeholder.com/32'}"
+            alt="${app.name}" title="${app.name}"
+            class="w-8 h-8 rounded-lg object-cover border border-gray-100"
+            onerror="this.src='https://via.placeholder.com/32'">
+    `).join("");
+
+    const actions = getActionButtons(project);
+
+    const progressBar = ["scraping", "analysing", "awaiting_confirmation"].includes(project.status)
+        ? `
+        <div class="mt-3">
+            <div class="flex justify-between text-xs text-gray-500 mb-1">
+                <span id="label-${project.id}">${project.current_status_label}</span>
+                <span id="percent-${project.id}">${project.progress_percent}%</span>
+            </div>
+            <div class="w-full bg-gray-100 rounded-full h-1.5">
+                <div id="bar-${project.id}"
+                    class="bg-indigo-600 h-1.5 rounded-full transition-all duration-500"
+                    style="width: ${project.progress_percent}%">
+                </div>
+            </div>
+        </div>` : "";
+
+    // friendly error message translation
+    const friendlyErrors = {
+        "ReadTimeout": "The AI service timed out. Please retry.",
+        "Connection": "Could not connect to the AI service. Please retry.",
+        "api_key": "API key is missing or invalid. Check Settings.",
+    };
+
+    let errorHtml = "";
+    if (project.status === "failed" && project.error_message) {
+        let friendlyMsg = project.error_message;
+        for (const [key, msg] of Object.entries(friendlyErrors)) {
+            if (project.error_message.includes(key)) {
+                friendlyMsg = msg;
+                break;
+            }
+        }
+        errorHtml = `
+        <div class="mt-3 bg-red-50 border border-red-100 rounded-lg px-4 py-2 flex items-start gap-2">
+            <span class="text-red-500 mt-0.5">⚠</span>
+            <p class="text-xs text-red-600">${friendlyMsg}</p>
+        </div>`;
+    }
+
+    card.innerHTML = `
+        <div class="flex items-start justify-between gap-4">
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 mb-1">
+                    <h3 class="text-sm font-semibold text-gray-900 truncate">${project.name}</h3>
+                    ${statusBadge}
+                </div>
+                <div class="flex flex-wrap gap-3 text-xs text-gray-400 mb-3">
+                    <span>📅 ${createdAt}</span>
+                    <span>⏱ ${periodLabel}</span>
+                    <span>${project.store === "playstore" ? "🤖 Play Store" : "🍎 App Store"}</span>
+                </div>
+                <div class="flex gap-1.5">${thumbnails}</div>
+            </div>
+            <div class="flex gap-2 shrink-0">${actions}</div>
+        </div>
+        ${progressBar}
+        ${project.status === "awaiting_confirmation" ? `
+        <div class="mt-3 bg-indigo-50 border border-indigo-100 rounded-lg px-4 py-2 flex items-center justify-between">
+            <p class="text-xs text-indigo-700">Scraping complete — confirm review volumes to start analysis</p>
+            <a href="/dashboard/confirm/${project.id}"
+               class="text-xs font-medium text-indigo-600 hover:text-indigo-800 whitespace-nowrap ml-3">
+                Confirm Reviews →
+            </a>
+        </div>` : ""}
+        ${errorHtml}
+    `;
+
+    return card;
+}
+
+function getStatusBadge(status) {
+    const badges = {
+        "scraping":              '<span class="px-2 py-0.5 rounded-full text-xs bg-blue-100 text-blue-700">Scraping</span>',
+        "awaiting_confirmation": '<span class="px-2 py-0.5 rounded-full text-xs bg-yellow-100 text-yellow-700">Awaiting Confirmation</span>',
+        "analysing":             '<span class="px-2 py-0.5 rounded-full text-xs bg-purple-100 text-purple-700">Analysing</span>',
+        "completed":             '<span class="px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-700">Completed</span>',
+        "failed":                '<span class="px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-700">Failed</span>',
+        "cancelled":             '<span class="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-500">Cancelled</span>'
+    };
+    return badges[status] || "";
+}
+
+function getActionButtons(project) {
+    const btnBase = "px-3 py-1.5 text-xs rounded-lg font-medium";
+    if (project.status === "completed") {
+        return `
+            <a href="/results/${project.id}" class="${btnBase} bg-indigo-600 text-white hover:bg-indigo-700">View</a>
+            <a href="/api/export/${project.id}" class="${btnBase} bg-gray-100 text-gray-700 hover:bg-gray-200">Download</a>
+            <button onclick="openDeleteModal('${project.id}')" class="${btnBase} bg-red-50 text-red-600 hover:bg-red-100">Delete</button>
+        `;
+    } else if (["scraping", "analysing", "awaiting_confirmation"].includes(project.status)) {
+        return `
+            <button onclick="openCancelModal('${project.id}')" class="${btnBase} bg-red-50 text-red-600 hover:bg-red-100">Cancel</button>
+        `;
+    } else if (project.status === "failed") {
+        return `
+            <button onclick="retryProject('${project.id}')" class="${btnBase} bg-indigo-50 text-indigo-600 hover:bg-indigo-100">Retry</button>
+            <button onclick="openDeleteModal('${project.id}')" class="${btnBase} bg-red-50 text-red-600 hover:bg-red-100">Delete</button>
+        `;
+    } else {
+        return `
+            <button onclick="openDeleteModal('${project.id}')" class="${btnBase} bg-red-50 text-red-600 hover:bg-red-100">Delete</button>
+        `;
+    }
+}
+
+// ─────────────────────────────────────────────
+// POLLING
+// ─────────────────────────────────────────────
+
+function startPolling(projectId) {
+    if (pollingIntervals[projectId]) return;
+
+    pollingIntervals[projectId] = setInterval(async () => {
+        try {
+            const response = await fetch(`/api/projects/${projectId}/progress`);
+            const data = await response.json();
+
+            const bar = document.getElementById(`bar-${projectId}`);
+            const label = document.getElementById(`label-${projectId}`);
+            const percent = document.getElementById(`percent-${projectId}`);
+
+            if (bar) bar.style.width = `${data.progress_percent}%`;
+            if (label) label.textContent = data.current_status_label;
+            if (percent) percent.textContent = `${data.progress_percent}%`;
+
+            if (["completed", "failed", "cancelled"].includes(data.status)) {
+                stopPolling(projectId);
+                loadProjects();
+            }
+
+            if (data.status === "awaiting_confirmation") {
+                stopPolling(projectId);
+                loadProjects();
+            }
+
+        } catch (e) {
+            console.error("Polling error:", e);
+        }
+    }, 5000);
+}
+
+function stopPolling(projectId) {
+    if (pollingIntervals[projectId]) {
+        clearInterval(pollingIntervals[projectId]);
+        delete pollingIntervals[projectId];
+    }
+}
+
+// ─────────────────────────────────────────────
+// DELETE WITH COUNTDOWN
+// ─────────────────────────────────────────────
+
+function openDeleteModal(projectId) {
+    deleteProjectId = projectId;
+    let countdown = 10;
+
+    document.getElementById("delete-countdown").textContent = countdown;
+    document.getElementById("delete-modal").classList.remove("hidden");
+
+    deleteCountdownInterval = setInterval(async () => {
+        countdown--;
+        document.getElementById("delete-countdown").textContent = countdown;
+
+        if (countdown <= 0) {
+            clearInterval(deleteCountdownInterval);
+            document.getElementById("delete-modal").classList.add("hidden");
+            await executeDelete();
+        }
+    }, 1000);
+}
+
+function cancelDelete() {
+    clearInterval(deleteCountdownInterval);
+    document.getElementById("delete-modal").classList.add("hidden");
+    deleteProjectId = null;
+}
+
+async function executeDelete() {
+    if (!deleteProjectId) return;
+    try {
+        await fetch(`/api/projects/${deleteProjectId}`, { method: "DELETE" });
+        deleteProjectId = null;
+        loadProjects();
+    } catch (e) {
+        alert("Failed to delete project. Please try again.");
+    }
+}
+
+// ─────────────────────────────────────────────
+// CANCEL PROJECT
+// ─────────────────────────────────────────────
+
+function openCancelModal(projectId) {
+    cancelProjectId = projectId;
+    document.getElementById("cancel-modal").classList.remove("hidden");
+}
+
+function closeCancelModal() {
+    document.getElementById("cancel-modal").classList.add("hidden");
+    cancelProjectId = null;
+}
+
+async function confirmCancel() {
+    if (!cancelProjectId) return;
+    try {
+        await fetch(`/api/projects/${cancelProjectId}/cancel`, { method: "POST" });
+        closeCancelModal();
+        stopPolling(cancelProjectId);
+        loadProjects();
+    } catch (e) {
+        alert("Failed to cancel project.");
+    }
+}
+
+// ─────────────────────────────────────────────
+// RETRY PROJECT
+// ─────────────────────────────────────────────
+
+async function retryProject(projectId) {
+    try {
+        await fetch(`/api/projects/${projectId}/retry`, { method: "POST" });
+        loadProjects();
+    } catch (e) {
+        alert("Failed to retry project.");
+    }
+}
+
+// ─────────────────────────────────────────────
+// INITIALISE
+// ─────────────────────────────────────────────
+
+updateStartButton();
+
+async function loadProjectCount() {
+    try {
+        const response = await fetch("/api/projects?page=1&limit=1");
+        const data = await response.json();
+        const countEl = document.getElementById("projects-count");
+        if (data.total > 0) countEl.textContent = data.total;
+    } catch (e) {}
+}
+loadProjectCount();
+
+// auto-switch to projects tab if URL has ?tab=projects
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get("tab") === "projects") {
+    switchTab("projects");
+}
+</script>
+{% endblock %}

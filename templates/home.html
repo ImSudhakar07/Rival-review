@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+<!-- 
+    extends → this page inherits everything from base.html
+    the nav bar, footer, CDN links all come from base.html automatically
+-->
+
+{% block title %}RivalReview — Competitor App Review Analyser{% endblock %}
+
+{% block content %}
+<div class="flex flex-col items-center justify-center min-h-screen text-center px-6">
+    <h1 class="text-4xl font-bold text-indigo-600 mb-3">RivalReview</h1>
+    <p class="text-gray-600 max-w-lg mb-8">
+        RivalReview is an AI-powered competitor analysis agent that analyses 
+        Google Play Store and App Store reviews at scale. Understand where your 
+        product and rivals stand — what users love, hate and want next.
+    </p>
+    <a href="/dashboard" 
+       class="bg-indigo-600 text-white px-8 py-3 rounded-xl text-lg font-medium hover:bg-indigo-700 transition-colors">
+        Start Analysing
+    </a>
+
+    <!-- Capabilities Section -->
+    <div class="mt-16 w-full max-w-4xl">
+        <h2 class="text-xl font-semibold text-gray-800 mb-8">
+            How can RivalReview help you?
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Capability 1 -->
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 text-left">
+                <div class="text-2xl mb-3">🔍</div>
+                <h3 class="font-semibold text-gray-800 mb-2">Multi-App Analysis</h3>
+                <p class="text-gray-500 text-sm">
+                    Analyse up to 5 apps from Google Play Store or App Store 
+                    in one research session.
+                </p>
+            </div>
+            <!-- Capability 2 -->
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 text-left">
+                <div class="text-2xl mb-3">🤖</div>
+                <h3 class="font-semibold text-gray-800 mb-2">AI-Powered Extraction</h3>
+                <p class="text-gray-500 text-sm">
+                    AI-powered extraction of pain points, loves and feature 
+                    requests — month by month.
+                </p>
+            </div>
+            <!-- Capability 3 -->
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 text-left">
+                <div class="text-2xl mb-3">📈</div>
+                <h3 class="font-semibold text-gray-800 mb-2">Sentiment Trends</h3>
+                <p class="text-gray-500 text-sm">
+                    Sentiment trend analysis with visual graphs across your 
+                    selected time period.
+                </p>
+            </div>
+            <!-- Capability 4 -->
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 text-left">
+                <div class="text-2xl mb-3">📊</div>
+                <h3 class="font-semibold text-gray-800 mb-2">Export & Revisit</h3>
+                <p class="text-gray-500 text-sm">
+                    Revisit and export your research anytime from your 
+                    dashboard in Excel format.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

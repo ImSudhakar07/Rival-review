@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}RivalReview{% endblock %}</title>
+
+    <!-- Tailwind CSS via CDN — no npm needed -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Chart.js via CDN — for our sentiment trend charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- React + ReactDOM via CDN — for interactive components -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <!-- Babel — lets us write JSX (React syntax) directly in HTML files -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    {% block head %}{% endblock %}
+</head>
+
+<body class="bg-gray-50 text-gray-900 min-h-screen flex flex-col">
+
+    <!-- TOP NAVIGATION BAR -->
+    <nav class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+
+        <!-- Left side — Logo/Brand name -->
+        <a href="/" class="text-xl font-bold text-indigo-600 tracking-tight">
+            RivalReview
+        </a>
+
+        <!-- Right side — API key status indicator -->
+        <div class="flex items-center gap-4">
+            <div id="api-key-status" class="flex items-center gap-2 text-sm">
+                <!-- populated by checkApiKeyStatus() on page load -->
+            </div>
+
+            <!-- API Key Settings Button -->
+            <button
+                onclick="openApiKeyModal()"
+                class="text-sm text-gray-500 hover:text-indigo-600 transition-colors">
+                ⚙ Settings
+            </button>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-gray-200 px-6 py-4 text-center text-sm text-gray-400">
+        Built by Sudhakar G
+    </footer>
+
+    <!-- API KEY MODAL -->
+    <div id="api-key-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 w-full max-w-md shadow-xl">
+            <h2 class="text-lg font-semibold mb-4">API Key Settings</h2>
+
+            <!-- AI Service Selector -->
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+                AI Service
+            </label>
+            <select id="ai-service" class="w-full border border-gray-300 rounded-lg px-3 py-2 mb-4 text-sm">
+                <option value="xai">xAI (Grok)</option>
+            </select>
+
+            <!-- API Key Input -->
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+                API Key
+            </label>
+            <input
+                type="password"
+                id="api-key-input"
+                placeholder="Enter your API key"
+                class="w-full border border-gray-300 rounded-lg px-3 py-2 mb-4 text-sm">
+
+            <!-- Action Buttons -->
+            <div class="flex gap-3 justify-end">
+                <button
+                    onclick="closeApiKeyModal()"
+                    class="px-4 py-2 text-sm text-gray-600 hover:text-gray-900">
+                    Cancel
+                </button>
+                <button
+                    onclick="deleteApiKey()"
+                    class="px-4 py-2 text-sm text-red-600 hover:text-red-800">
+                    Delete
+                </button>
+                <button
+                    onclick="saveApiKey()"
+                    class="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
+                    Save
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BASE JAVASCRIPT -->
+    <script>
+        function openApiKeyModal() {
+            document.getElementById("api-key-modal").classList.remove("hidden");
+        }
+
+        function closeApiKeyModal() {
+            document.getElementById("api-key-modal").classList.add("hidden");
+        }
+
+        async function saveApiKey() {
+            const key = document.getElementById("api-key-input").value;
+            if (!key) {
+                alert("Please enter an API key");
+                return;
+            }
+            const response = await fetch("/api/settings", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ key: "grok_api_key", value: key })
+            });
+            if (response.ok) {
+                closeApiKeyModal();
+                checkApiKeyStatus();
+            }
+        }
+
+        async function deleteApiKey() {
+            if (!confirm("Are you sure you want to delete the API key?")) return;
+            const response = await fetch("/api/settings/grok_api_key", {
+                method: "DELETE"
+            });
+            if (response.ok) {
+                closeApiKeyModal();
+                checkApiKeyStatus();
+            }
+        }
+
+        async function checkApiKeyStatus() {
+            try {
+                const response = await fetch("/api/settings/status");
+                const data = await response.json();
+                const statusEl = document.getElementById("api-key-status");
+                if (data.connected) {
+                    statusEl.innerHTML = `
+                        <span class="w-2 h-2 bg-green-500 rounded-full inline-block"></span>
+                        <span class="text-green-600">xAI API · Connected</span>
+                    `;
+                } else {
+                    statusEl.innerHTML = `
+                        <span class="text-yellow-600">⚠ Add API Key</span>
+                    `;
+                }
+            } catch (e) {
+                // silently fail if API not ready yet
+            }
+        }
+
+        // check API key status when any page loads
+        checkApiKeyStatus();
+    </script>
+
+    {% block scripts %}{% endblock %}
+
+</body>
+</html>
